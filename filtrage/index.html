@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Filtrage d’un signal</title>
+<meta name="claude:search" content="Page interactive en français sur le filtrage fréquentiel. On choisit un signal, on ajoute un parasite (50 Hz, bruit, dérive lente), puis on règle un filtre passe-bas, passe-haut, passe-bande ou coupe-bande, ou on dessine son gain sur le spectre. Vue en perspective du temps et des fréquences, comparaison avant et après, son, mode défi de débruitage. Autres noms : gabarit, fréquence de coupure, Butterworth, Fourier.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101318);--ink:light-dark(#10131a,#eceef2);--mut:light-dark(#565d6b,#a4acba);--line:light-dark(#c9cdd6,#3b424f);--pan:light-dark(#eef1f8,#191e27);--acc:light-dark(#1f2fe0,#8f9bff);--par:light-dark(#7b818d,#8d95a3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+header,main>*{padding-inline:max(16px,calc((100vw - 1240px)/2))}
+header{padding-top:20px}
+h1,h2{font-family:"STIX Two Text",Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,4vw,38px)}h2{font-size:25px}
+p{margin:6px 0 0;max-width:68ch}
+.bar{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;padding-block:14px 2px}
+.f{display:grid;gap:4px}.f>span,.f>label{font-size:14px;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;min-width:44px;padding:0 14px}
+select{padding:0 10px;max-width:100%}button{cursor:pointer}
+button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=range]{height:44px;margin:0;accent-color:var(--acc);width:100%}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.pa{display:flex;gap:8px;align-items:center}.pa input{width:92px;accent-color:var(--par)}
+.fc{width:min(220px,86vw)}.fc output{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+#game{background:var(--pan);padding-block:12px;margin-top:12px}
+#gmsg{font-size:18px;min-width:15em}#gbar{height:8px;border-radius:4px;background:var(--line);flex:1 1 160px;overflow:hidden}#gbar i{display:block;height:100%;background:var(--acc)}
+svg{display:block;width:100%;user-select:none;-webkit-user-select:none;font-family:"STIX Two Text",Georgia,serif}
+#s{height:clamp(350px,56vh,600px)}#d{height:clamp(170px,25vh,240px)}
+#hp{fill:transparent}.man #hp{cursor:crosshair;touch-action:none}
+.hh{fill:none;stroke:transparent;stroke-width:30;cursor:ew-resize;touch-action:none}
+.under{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px 40px;align-items:center;padding-block:4px 10px}
+#read{min-height:3em;margin:0;font-variant-numeric:tabular-nums}
+.key{justify-content:space-between;gap:4px 24px}.key span{white-space:nowrap}
+.key i{display:inline-block;width:30px;vertical-align:middle;margin-right:8px;border-top:3px solid var(--ink)}
+.key .a{border-top:2px solid var(--par)}.key .c{border-top:2px dashed var(--acc)}.key div{gap:4px 24px}
+.band{background:var(--pan);padding-block:26px 28px;margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:14px 40px;margin:0}
+.stats div{display:grid;align-content:start}.stats dt{order:2;color:var(--mut);font-size:15px}.stats dd{margin:0;font:600 34px/1.1 "STIX Two Text",serif}
+#e1{color:var(--acc)}
+.try{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 36px;padding-block:32px 48px}
+.try h2{grid-column:1/-1}.try h3{font-size:18px;margin:0}.try button{margin-top:10px}
+@media(max-width:700px){.under{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<header><h1>Filtrage d’un signal</h1>
+<p>Un filtre multiplie chaque fréquence par un gain. Déplacez la coupure sur le spectre et regardez ce que devient le signal.</p></header>
+<main id="main">
+<div class="bar">
+ <div class="f"><span>Signal, de fréquence 5 Hz</span><div class="row" id="sig"></div></div>
+ <div class="f" id="parf"><span>Parasites ajoutés, avec leur niveau</span><div class="row" id="par" style="gap:6px 18px"></div></div>
+</div>
+<section id="game" hidden><div class="row"><label for="lv">Niveau</label><select id="lv"><option value="0">Facile, un parasite</option><option value="1">Moyen, un parasite étalé</option><option value="2">Difficile, deux parasites</option></select><button id="gnew">Nouveau signal</button><button id="ghint">Indice</button><button id="gsol">Solution</button></div><div class="row" style="margin-top:8px;gap:6px 20px"><output id="gmsg"></output><div id="gbar"><i></i></div></div></section>
+<div class="bar">
+ <div class="f"><span>Filtre</span><div class="row" id="fil"></div></div>
+ <div class="f fc" id="w1"><label for="f1"><span id="n1"></span> : <output id="o1" for="f1"></output></label><input type="range" id="f1" min="1" max="102" step="0.5"></div>
+ <div class="f fc" id="w2"><label for="f2">Coupure haute : <output id="o2" for="f2"></output></label><input type="range" id="f2" min="1" max="102" step="0.5"></div>
+ <div class="f" id="wo"><label for="ord">Pente</label><select id="ord"></select></div>
+ <div class="f" id="wm"><span>Tracez le gain sur le panneau des fréquences</span><div class="row"><button id="all1">Tout laisser passer</button><button id="all0">Tout couper</button></div></div>
+ <button id="undo">Annuler</button>
+</div>
+<div><svg id="s" role="img" aria-label="Vue en perspective : signal avant et après filtrage, sinusoïdes, spectre et gain du filtre"><g id="g"></g><path id="hp"/><path class="hh" id="h1"/><path class="hh" id="h2"/></svg></div>
+<div class="under">
+ <div class="f"><label for="V">Faire pivoter : du temps vers les fréquences</label><input type="range" id="V" min="0" max="90" step="1"><div class="row"><button data-v="0">Temps</button><button data-v="45">Perspective</button><button data-v="90">Fréquences</button></div></div>
+ <p id="read"></p>
+</div>
+<div>
+ <div class="row key"><div class="row"><span><i class="a"></i>avant le filtre</span><span><i></i>après le filtre</span><span><i class="c"></i>signal sans parasite</span></div><label class="row"><input type="checkbox" id="cl"> Montrer le signal sans parasite</label></div>
+ <svg id="d" role="img" aria-label="Signal avant et après filtrage, superposés"></svg>
+</div>
+<section class="band"><dl class="stats">
+ <div><dt>écart au signal sans parasite, avant</dt><dd id="e0"></dd></div><div><dt>écart au signal sans parasite, après</dt><dd id="e1"></dd></div>
+ <div><dt>puissance du signal conservée</dt><dd id="ps"></dd></div><div><dt>puissance des parasites éliminée</dt><dd id="pp"></dd></div></dl>
+ <div class="row" style="margin-top:20px"><span>Écouter, fréquences multipliées par 40 :</span><button data-s="0">Avant</button><button data-s="1">Après</button><button id="draw" style="margin-left:auto">Retirer un autre bruit</button></div>
+</section>
+<section class="try" id="try"><h2>À essayer avec les étudiants</h2></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),PI=Math.PI,still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const col=['#1f2fe0','#c2378f','#4fb544','#0f8f86','#c4201a','#8a5a2b','#e8901c','#5a3fc0','#8a3a9c','#8f8f14','#3aa0d0','#b5533c','#2b5fa8','#d4688a','#4a7a2a']
+ .map(c=>`light-dark(${c},color-mix(in oklab,${c},white 32%))`);
+// Grille de fréquences : la raie k est à DFQ·k hertz. La fenêtre de 400 ms contient k périodes de la raie k.
+const DFQ=2.5,KM=40,TE=2,NP=800,FMAX=102;
+const SN=Float64Array.from({length:NP},(_,i)=>Math.sin(2*PI*i/NP));
+// Signaux : [valeur moyenne, n => coefficient [en sin, en cos] du rang n, à 5n Hz]
+const odd=n=>n%2;
+const sig={
+ carre:{l:'Carré',m:0,c:n=>[odd(n)?4/(n*PI):0,0]},
+ tri:{l:'Triangle',m:0,c:n=>[odd(n)?8/(PI*PI*n*n)*(n%4==1?1:-1):0,0]},
+ scie:{l:'Dent de scie',m:0,c:n=>[2/(n*PI)*(odd(n)?1:-1),0]},
+ red:{l:'Sinus redressé',m:2/PI,c:n=>[0,-4/PI/(4*n*n-1)]},
+ duo:{l:'Grave + aigu',m:0,c:n=>[n==1?1:n==16?.4:0,0]}};
+const par={der:{l:'Dérive lente',d:.6},s50:{l:'50 Hz',d:.5},br:{l:'Bruit',d:.3}};
+const fil={non:'Aucun',pb:'Passe-bas',ph:'Passe-haut',bp:'Passe-bande',cb:'Coupe-bande',man:'Dessiner le gain'};
+const noise=()=>{const a=Array.from({length:KM},()=>{const r=Math.sqrt(-2*Math.log(1-Math.random())),p=2*PI*Math.random();return[r*Math.cos(p),r*Math.sin(p)]});
+ const q=Math.sqrt(a.reduce((s,z)=>s+(z[0]**2+z[1]**2)/2,0));return a.map(z=>[+(z[0]/q).toFixed(4),+(z[1]/q).toFixed(4)])};
+let S={sig:'carre',on:{der:false,s50:true,br:false},lv:{der:.6,s50:.5,br:.3},n:noise(),fil:'pb',fc:32,f1:10,f2:40,ord:0,man:Array(KM+1).fill(1),v:45,clean:true,g:null},past=[],G,X0,hov=0,tc=null,drag=null,anim=0,ym=1.6,A;
+const save=()=>{const{v,...r}=S;past.push(JSON.stringify(r));if(past.length>40)past.shift()};
+const fr=(x,d=2)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−').replace(/^−(0(,0+)?)$/,'$1');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),band=()=>S.fil=='bp'||S.fil=='cb';
+
+// Réponse complexe du filtre à la fréquence f (Hz)
+const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],inv=a=>{const q=a[0]**2+a[1]**2;return[a[0]/q,-a[1]/q]};
+function H(f){
+ const t=S.fil;
+ if(t=='non')return[1,0];
+ if(t=='man'){const u=clamp(f/DFQ,0,KM),i=Math.min(KM-1,Math.floor(u));return[S.man[i]+(S.man[i+1]-S.man[i])*(u-i),0]}
+ if(!S.ord)return[+(t=='pb'?f<=S.fc:t=='ph'?f>=S.fc:t=='bp'?f>=S.f1&&f<=S.f2:f<S.f1||f>S.f2),0];
+ // Butterworth : on ramène chaque type au passe-bas de pulsation réduite x
+ f=Math.max(f,1e-6);let x;const f0=Math.sqrt(S.f1*S.f2),q=(f/f0-f0/f)*f0/(S.f2-S.f1);
+ x=t=='pb'?f/S.fc:t=='ph'?-S.fc/f:t=='bp'?q:-1/(Math.abs(q)<1e-9?1e-9:q);
+ if(Math.abs(x)>1e8)return[0,0];
+ if(S.ord==1)return inv([1,x]);
+ return(S.ord==2?[Math.SQRT2]:[.765367,1.847759]).reduce((h,a)=>mul(h,inv([1-x*x,a*x])),[1,0]);
+}
+const mod=z=>Math.hypot(z[0],z[1]);
+// Phaseurs z = c·e^(jφ), avec y = c·sin(ωt + φ) ; pour k = 0, z[0] est la moyenne
+function lines(){
+ const s=[[sig[S.sig].m,0]],p=[[0,0]];
+ for(let k=1;k<=KM;k++){s.push(k%2?[0,0]:sig[S.sig].c(k/2));p.push(S.on.br?S.n[k-1].map(v=>v*S.lv.br):[0,0])}
+ const add=(k,c,ph)=>{p[k]=[p[k][0]+c*Math.cos(ph),p[k][1]+c*Math.sin(ph)]};
+ if(S.on.der)add(1,S.lv.der,-.5);if(S.on.s50)add(20,S.lv.s50,.7);
+ return{s,p};
+}
+const curve=z=>{const y=new Float64Array(NP+1).fill(z[0][0]);for(let k=1;k<=KM;k++){const[a,b]=z[k];if(a||b)for(let i=0;i<=NP;i++)y[i]+=a*SN[k*i%NP]+b*SN[(k*i+NP/4)%NP]}return y};
+const pw=z=>z.reduce((q,v,k)=>q+(v[0]**2+v[1]**2)/(k?2:1),0);
+function compute(){
+ const{s,p}=lines(),i=s.map((v,k)=>[v[0]+p[k][0],v[1]+p[k][1]]),h=s.map((_,k)=>H(k*DFQ)),o=i.map((v,k)=>mul(v,h[k])),P=pw(s),Q=pw(p);
+ A={s,p,i,h,o,ci:i.map(mod),co:o.map(mod),is:s.map((v,k)=>mod(v)>mod(p[k])),yi:curve(i),yo:curve(o),ys:curve(s),
+  e0:Math.sqrt(Q/P),e1:Math.sqrt(pw(o.map((v,k)=>[v[0]-s[k][0],v[1]-s[k][1]]))/P),ps:pw(s.map((v,k)=>mul(v,h[k])))/P,pp:Q?1-pw(p.map((v,k)=>mul(v,h[k])))/Q:null};
+ if(!drag){let m=1.2;for(const y of[A.yi,A.yo,A.ys])for(const v of y)m=Math.max(m,Math.abs(v));ym=m*1.1}
+}
+// Meilleur filtre à bords raides, pour fixer l'objectif du défi
+function best(){
+ const s=A.s.map((v,k)=>(v[0]**2+v[1]**2)/(k?2:1)),p=A.p.map((v,k)=>(v[0]**2+v[1]**2)/(k?2:1)),P=pw(A.s);let b={e:1e9};
+ const D=[0];for(let k=0;k<=KM;k++)D.push(D[k]+p[k]-s[k]);const T=s.reduce((a,v)=>a+v,0),all=D[KM+1],ed=j=>DFQ*j-1;
+ const go=(e,o)=>{e=Math.sqrt(Math.max(0,T+e)/P);if(e<b.e-1e-9)b={e,...o}};
+ for(let j=1;j<=KM;j++){go(D[j],{fil:'pb',fc:ed(j)});go(all-D[j],{fil:'ph',fc:ed(j)})}
+ // une bande n'est retenue que si elle fait nettement mieux qu'une seule coupure
+ b.e-=.005;const e1=b;for(let j=1;j<=KM;j++){for(let l=j+1;l<=KM+1;l++){go(D[l]-D[j],{fil:'bp',f1:ed(j),f2:ed(l)});go(all-D[l]+D[j],{fil:'cb',f1:ed(j),f2:ed(l)})}}
+ if(b==e1)b.e+=.005;return b;
+}
+
+// Géométrie : t vers la droite et l'avant, f vers la droite et le fond, y vertical.
+const KT=4.6,DF=.72,W1=16/100,F0=-1.9,FE=17.2,TF=TE+.22;
+const u=f=>f*W1; // hertz vers profondeur
+function geo(){
+ const W=$('s').clientWidth,Hh=$('s').clientHeight,a=S.v*PI/180,c=Math.cos(a),q=Math.sin(a),px=W<600?22:46,t0=-.12;
+ const L=[[t0,F0],[TE+.12,F0],[TF,0],[TF,FE],[t0,16]],X=(t,f)=>t*KT*c+f*DF*q,Z=(t,f)=>f*DF*c-t*KT*q,xs=L.map(p=>X(...p)),x0=Math.min(...xs);
+ const lo=.32+.68*Math.min(1,c/.5),C=[...L.slice(0,4).map(p=>[Z(...p),ym,ym*lo]),...A.ci.flatMap((h,k)=>h>.004?[[Z(0,u(k*DFQ)),h,h*lo],[Z(TF,u(k*DFQ)),h,h*lo]]:[])],zs=C.map(p=>p[0]),dz=Math.max(...zs)-Math.min(...zs);
+ const s=(W-2*px)/(Math.max(...xs)-x0),sp=Math.min(.55,.5*Hh/(s*dz))*Math.min(1,Math.sin(2*a)*1.02),pt=14,pb=34,k=s*sp;
+ let ky=1e9;for(const i of C)for(const j of C)ky=Math.min(ky,(Hh-pt-pb-k*(i[0]-j[0]))/(i[1]+j[2]));
+ const bot=Math.max(...C.map(p=>p[2]*ky-k*p[0]));
+ return{W,H:Hh,lo,c,q,s,sp,ky,X:(t,f)=>px+s*(X(t,f)-x0),Y:(t,f,y)=>Hh-pb-bot-k*Z(t,f)-y*ky};
+}
+const P=(t,f,y)=>G.X(t,f).toFixed(1)+' '+G.Y(t,f,y).toFixed(1);
+const path=(d,at)=>`<path d="${d}" fill="none" ${at}/>`;
+function txt(pl,t,f,y,dx,dy,str,size=17,anc='middle',fill='var(--ink)'){
+ let v=pl=='t'?[G.c,G.sp*G.q]:[G.q,-G.sp*G.c];const k=Math.hypot(...v)||1;v=v.map(w=>w/k);
+ return`<text transform="matrix(${v[0]} ${v[1]} 0 1 ${P(t,f,y)})" x="${dx}" y="${dy}" font-size="${size}" text-anchor="${anc}" style="fill:${fill};paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round">${str}</text>`;
+}
+const it=s=>`<tspan font-style="italic">${s}</tspan>`;
+const DEFS=`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1.5L10 5L0 8.5Z" style="fill:var(--ink)"/></marker></defs>`;
+const blind=()=>S.g&&!S.g.h&&!S.g.sol;
+const cl=k=>k==0?'var(--ink)':blind()?'var(--mut)':A.is[k]&&k%2==0?col[(k/2-1)%col.length]:'var(--par)';
+const gh=()=>ym*.86,T=i=>TE*i/NP;
+function draw(){
+ G=geo();const o=[],small=G.W<600,fs=small?14:18,wide=G.c>.3,spec=G.q>.3,Y=ym*.98,B=Y*G.lo,ink='style="stroke:var(--ink)"',grey='style="stroke:var(--line)"';
+ // sinusoïdes, du fond vers l'avant : en pâle avant le filtre, en vif après
+ const wv=(k,z)=>{let d='';const st=clamp(Math.floor(NP/(k*12)),1,8);for(let i=0;i<=NP;i+=st)d+=(i?'L':'M')+P(T(i),u(k*DFQ),z[0]*SN[k*i%NP]+z[1]*SN[(k*i+NP/4)%NP]);return d};
+ const vis=clamp((G.c-.03)/.3,0,1);o.push(`<g opacity="${vis}">`);if(vis)for(let k=KM;k>=1;k--){
+  if(A.ci[k]<.004)continue;const f=u(k*DFQ),dim=hov&&hov!=k?.25:1,g=mod(A.h[k]);
+  if(A.is[k])o.push(path(`M${P(0,f,0)}L${P(TF,f,0)}`,grey));
+  if(g<.97)o.push(path(wv(k,A.i[k]),`style="stroke:${cl(k)}" stroke-width="1" opacity="${.3*dim}"`));
+  if(A.co[k]>.004)o.push(path(wv(k,A.o[k]),`style="stroke:${cl(k)}" stroke-width="${hov==k?3:1.8}" stroke-linejoin="round" opacity="${dim}"`));
+ }
+ // panneau temporel
+ const a=-.12,z=TE+.12,cv=y=>{let d='';for(let i=0;i<=NP;i++)d+=(i?'L':'M')+P(T(i),F0,y[i]);return d};
+ o.push(`<path d="M${P(a,F0,Y)}L${P(z,F0,Y)}L${P(z,F0,-B)}L${P(a,F0,-B)}Z" style="fill:var(--bg);fill-opacity:.45;stroke:var(--line)"/>`);
+ if(wide)o.push(path(`M${P(a,F0,0)}L${P(z,F0,0)}`,ink+' stroke-width="1.6" marker-end="url(#ar)"'),path(`M${P(0,F0,-Y*.9)}L${P(0,F0,Y*.94)}`,ink+' stroke-width="1.6" marker-end="url(#ar)"'));
+ o.push(path(cv(A.yi),'style="stroke:var(--par)" stroke-width="1.5" stroke-linejoin="round"'),path(cv(A.yo),ink+` stroke-width="${small?2.2:3}" stroke-linejoin="round"`));
+ if(wide){
+  for(const v of[1,-1])o.push(path(`M${P(0,F0,v)}l-6 0`,ink),`<text x="${G.X(0,F0)-9}" y="${G.Y(0,F0,v)+5}" font-size="${fs-3}" text-anchor="end" style="fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px">${v<0?'−':''}${it('A')}</text>`);
+  for(const k of[1,2])o.push(txt('t',k,F0,0,k>1?-4:4,fs+4,200*k,fs-2));
+  o.push(txt('t',TE+.1,F0,0,0,-10,it('t')+' (ms)',fs-1,'end'),txt('t',0,F0,Y*.9,12,4,it('y')+'('+it('t')+')',fs,'start'));
+  if(!small||!spec)o.push(txt('t',TE/2,F0,-B,0,fs+4,'Domaine temporel',fs));
+ }
+ o.push('</g>');
+ // panneau fréquentiel, avec le gain du filtre
+ o.push(`<path d="M${P(TF,-.6,Y)}L${P(TF,FE,Y)}L${P(TF,FE,-B)}L${P(TF,-.6,-B)}Z" style="fill:var(--bg);fill-opacity:.6;stroke:var(--line)"/>`);
+ if(spec){
+  const g=gh();let d='';const pts=[];for(let f=0;f<=FMAX;f+=.5)pts.push(f);
+  if(!S.ord&&S.fil!='man'&&S.fil!='non')for(const e of band()?[S.f1,S.f2]:[S.fc])pts.push(e-1e-4,e+1e-4);
+  pts.sort((x,y)=>x-y);pts.forEach((f,i)=>d+=(i?'L':'M')+P(TF,u(f),g*mod(H(f))));
+  if(S.fil!='non')o.push(`<path d="${d}L${P(TF,u(FMAX),0)}L${P(TF,0,0)}Z" style="fill:var(--acc)" fill-opacity=".13"/>`);
+  o.push(path(`M${P(TF,0,g)}L${P(TF,u(FMAX),g)}`,'style="stroke:var(--mut)" stroke-dasharray="2 5"'),
+   path(`M${P(TF,-.4,0)}L${P(TF,FE,0)}`,ink+' stroke-width="1.6" marker-end="url(#ar)"'),path(`M${P(TF,0,-Y*.3)}L${P(TF,0,Y*.97)}`,ink+' stroke-width="1.6" marker-end="url(#ar)"'));
+  for(let k=0;k<=KM;k++){
+   const c=A.ci[k],b=A.co[k],f=u(k*DFQ),sg=k?1:Math.sign(A.i[0][0]);if(c<.004)continue;const r=(A.is[k]||c>.2?(small?4:5.5):(small?2.5:3.5))+(hov==k&&k?2:0);
+   o.push(path(`M${P(TF,f,0)}L${P(TF,f,c*sg)}`,`style="stroke:${cl(k)}" stroke-width="1.4" opacity=".45"`),`<circle cx="${G.X(TF,f)}" cy="${G.Y(TF,f,c*sg)}" r="${r-1}" style="fill:var(--bg);stroke:${cl(k)};stroke-width:1.4" opacity=".75"/>`);
+   if(b>.004)o.push(path(`M${P(TF,f,0)}L${P(TF,f,b*sg)}`,`style="stroke:${cl(k)}" stroke-width="${hov==k&&k?5:3}"`),`<circle cx="${G.X(TF,f)}" cy="${G.Y(TF,f,b*sg)}" r="${r}" style="fill:${cl(k)};stroke:var(--bg);stroke-width:1.2"/>`);
+  }
+  o.push(path(d,'style="stroke:var(--acc)" stroke-width="2.4" stroke-linejoin="round"'));
+  const st=G.s*DF*G.q*u(10);for(let f=10;f<=100;f+=10)if(st>24||f%20==0&&st>12||f==50||f==100)o.push(path(`M${P(TF,u(f),0)}l0 5`,ink),txt('f',TF,u(f),0,0,fs+3,f,small?13:15));
+  o.push(txt('f',TF,FE,0,-2,-10,it('f')+' (Hz)',fs-1,'end'),txt('f',TF,FE,g,-4,-7,'gain 1',small?13:15,'end','var(--acc)'));
+  if(!small)o.push(txt('f',TF,0,Y*.9,12,2,'amplitude',15,'start'));
+  if(!small||!wide)o.push(txt('f',TF,FE/2,-B,0,fs+4,'Domaine fréquentiel',fs));
+  if(S.fil!='non'&&S.fil!='man')for(const e of band()?[S.f1,S.f2]:[S.fc])o.push(path(`M${P(TF,u(e),-Y*.3)}L${P(TF,u(e),g)}`,'style="stroke:var(--acc)" stroke-width="1.6" stroke-dasharray="5 4"'),
+   `<circle cx="${G.X(TF,u(e))}" cy="${G.Y(TF,u(e),g/2)}" r="11" style="fill:var(--acc);stroke:var(--bg);stroke-width:2"/>`,`<path d="M${G.X(TF,u(e))-3} ${G.Y(TF,u(e),g/2)-4}l-4 4l4 4m6 -8l4 4l-4 4" fill="none" style="stroke:var(--bg)" stroke-width="1.8"/>`);
+ }
+ if(tc!=null&&wide){const i=Math.round(tc/TE*NP);o.push(path(`M${P(tc,F0,-Y)}L${P(tc,F0,Y)}`,'style="stroke:var(--mut)" stroke-dasharray="3 3"'),`<circle cx="${G.X(tc,F0)}" cy="${G.Y(tc,F0,A.yo[i])}" r="6" style="fill:var(--ink);stroke:var(--bg);stroke-width:2"/>`)}
+ $('g').innerHTML=DEFS+o.join('');
+ const pn=spec?`M${P(TF,-.6,Y)}L${P(TF,FE,Y)}L${P(TF,FE,-B)}L${P(TF,-.6,-B)}Z`:'';$('hp').setAttribute('d',pn);
+ const es=!spec||S.fil=='non'||S.fil=='man'?[]:band()?[S.f1,S.f2]:[S.fc];
+ [1,2].forEach(i=>$('h'+i).setAttribute('d',es[i-1]==null?'':`M${P(TF,u(es[i-1]),-Y*.3)}L${P(TF,u(es[i-1]),gh())}`));
+ flat();read();
+}
+function flat(){
+ const W=$('d').clientWidth,Hh=$('d').clientHeight,X=t=>40+t/TE*(W-56),Yy=y=>(Hh-20)/2-y*((Hh-20)/2-6)/ym,cv=y=>{let d='';for(let i=0;i<=NP;i++)d+=(i?'L':'M')+X(T(i)).toFixed(1)+' '+Yy(y[i]).toFixed(1);return d};
+ let h='';for(const v of[1,0,-1])h+=path(`M${X(0)} ${Yy(v)}H${X(TE)}`,`style="stroke:var(--${v?'line':'mut'})"`)+`<text x="32" y="${Yy(v)+5}" text-anchor="end" font-size="14" style="fill:var(--ink)">${v?(v<0?'−':'')+it('A'):0}</text>`;
+ for(let t=0;t<=4;t++)h+=path(`M${X(t/2)} ${Yy(ym)}V${Yy(-ym)}`,'style="stroke:var(--line)"')+`<text x="${X(t/2)}" y="${Hh-4}" text-anchor="${t==4?'end':t?'middle':'start'}" font-size="14" style="fill:var(--ink)">${t*100}${t==4?' ms':''}</text>`;
+ h+=path(cv(A.yi),'style="stroke:var(--par)" stroke-width="1.6"')+path(cv(A.yo),'style="stroke:var(--ink)" stroke-width="2.8" stroke-linejoin="round"');
+ if(S.clean)h+=path(cv(A.ys),'style="stroke:var(--acc)" stroke-width="1.8" stroke-dasharray="6 4"');
+ if(tc!=null){const i=Math.round(tc/TE*NP);h+=path(`M${X(tc)} ${Yy(ym)}V${Yy(-ym)}`,'style="stroke:var(--mut)" stroke-dasharray="3 3"')+`<circle cx="${X(tc)}" cy="${Yy(A.yo[i])}" r="5" style="fill:var(--ink);stroke:var(--bg);stroke-width:2"/>`}
+ $('d').innerHTML=h;
+}
+const db=g=>g<.001?'coupée':`gain ${fr(g)} (${fr(20*Math.log10(g),1)} dB)`;
+function read(){
+ let s;
+ if(tc!=null){const i=Math.round(tc/TE*NP);s=`À t = ${fr(tc*200,0)} ms : ${fr(A.yi[i])} A avant le filtre, ${fr(A.yo[i])} A après.`}
+ else if(hov){const k=hov,h=A.h[k],g=mod(h);s=`Raie à ${fr(k*DFQ,k%2?1:0)} Hz${blind()?'':A.is[k]&&k%2==0?` (signal, rang ${k/2})`:' (parasite)'} : amplitude ${fr(A.ci[k])} A avant, ${fr(A.co[k])} A après, ${db(g)}${S.ord&&S.fil!='non'&&S.fil!='man'&&g>.001?`, déphasage ${fr(Math.atan2(h[1],h[0])*180/PI,0)}°`:''}.`}
+ else s=S.fil=='man'?'Tracez le gain directement sur le panneau des fréquences : en haut la fréquence passe, en bas elle est coupée.':S.fil=='non'?'Choisissez un filtre : son gain se superposera au spectre.':`${G.q>.3?'Tirez la poignée bleue sur le spectre pour déplacer la coupure.':'Faites pivoter vers les fréquences pour voir le spectre et la coupure.'}${S.ord?' Un filtre réel atténue progressivement, et il décale aussi le signal dans le temps.':''}`;
+ $('read').textContent=s;
+}
+function ui(){
+ for(const b of $('sig').children)b.setAttribute('aria-pressed',S.g?b.dataset.p=='defi':b.dataset.p==S.sig);
+ for(const k in par){const b=$('p-'+k),r=$('l-'+k);b.setAttribute('aria-pressed',S.on[k]);r.value=S.lv[k];r.disabled=!S.on[k]}
+ for(const b of $('fil').children)b.setAttribute('aria-pressed',b.dataset.p==S.fil);
+ const t=S.fil,ba=band(),no=t=='non'||t=='man';$('parf').hidden=!!S.g;$('game').hidden=!S.g;$('w1').hidden=$('wo').hidden=no;$('w2').hidden=!ba;$('wm').hidden=t!='man';$('main').classList.toggle('man',t=='man');
+ $('n1').textContent=ba?'Coupure basse':'Fréquence de coupure';$('f1').value=ba?S.f1:S.fc;$('f2').value=S.f2;$('o1').textContent=fr(+$('f1').value,1)+' Hz';$('o2').textContent=fr(S.f2,1)+' Hz';
+ $('ord').innerHTML=[0,1,2,4].map(n=>`<option value="${n}"${n==S.ord?' selected':''}>${n?`Réelle, ordre ${ba?2*n:n}`:'Idéale, verticale'}</option>`).join('');
+ $('V').value=S.v;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v==Math.round(S.v)));$('cl').checked=S.clean;$('undo').disabled=!past.length;$('draw').hidden=!!S.g||!S.on.br;
+ const pc=v=>fr(v*100,0)+' %';$('e0').textContent=pc(A.e0);$('e1').textContent=pc(A.e1);$('ps').textContent=pc(A.ps);$('pp').textContent=A.pp==null?'aucun':pc(A.pp);
+ if(S.g){const g=S.g,ok=A.e1<=g.e+.02;$('gbar').firstElementChild.style.width=clamp((A.e0-A.e1)/(A.e0-g.e),0,1)*100+'%';
+  $('gmsg').textContent=g.sol?`Solution : ${fil[S.fil].toLowerCase()}. Essayez un autre signal.`:ok?`Trouvé ${g.h?'avec l’indice':'sans indice'} !`:`Écart : ${pc(A.e1)}, à amener à ${pc(g.e+.02)} ou moins`;$('ghint').disabled=!!g.h||ok||g.sol;$('gsol').disabled=g.sol}
+}
+function up(){compute();ui();draw();tone()}
+
+function newGame(){
+ save();const lv=+$('lv').value,pick=a=>a[Math.floor(Math.random()*a.length)];let n=0;
+ do{S.sig=pick(['carre','tri','scie','red']);const w=pick(lv==0?[['der'],['s50']]:lv==1?[['br']]:[['der','s50'],['der','br'],['s50','br']]);
+  S.on={};S.lv={};for(const k in par){S.on[k]=w.includes(k);S.lv[k]=+(par[k].d*(.8+Math.random()*.6)).toFixed(2)}
+  S.n=noise();S.fil='non';S.ord=0;S.fc=50;S.f1=20;S.f2=80;compute();S.g={...best(),h:0,sol:false,lv}}while(S.g.e>A.e0*.7&&++n<60);
+ S.clean=true;up();
+}
+const quit=()=>{if(S.g){S.g=null;S.on={der:false,s50:false,br:false};S.lv={der:.6,s50:.5,br:.3}}};
+function setFil(t){
+ if(t=='man'&&S.fil!='man')S.man=Array.from({length:KM+1},(_,k)=>+mod(H(k*DFQ)).toFixed(3));
+ if(S.fil=='man'||S.fil=='non')S.ord=S.ord||0;S.fil=t;
+}
+function setF(i,f){
+ f=Math.round(clamp(f,1,FMAX)*2)/2;
+ if(!band())S.fc=f;else if(i==1)S.f1=Math.min(f,S.f2-1);else S.f2=Math.max(f,S.f1+1);
+}
+function view(v){cancelAnimationFrame(anim);if(still()){S.v=v;return up()}
+ const a=S.v,t0=performance.now(),f=t=>{const k=clamp((t-t0)/800,0,1),e=k*k*(3-2*k);S.v=a+(v-a)*e;$('V').value=S.v;draw();k<1?anim=requestAnimationFrame(f):up()};anim=requestAnimationFrame(f)}
+
+// Son : la raie k devient l'harmonique k d'une onde à 100 Hz (2,5 Hz × 40)
+let ac=null,osc=null,vol=null,which=0;
+function tone(){
+ if(!osc)return;const z=which?A.o:A.i,re=new Float32Array(KM+1),im=new Float32Array(KM+1);for(let k=1;k<=KM;k++){re[k]=z[k][1];im[k]=z[k][0]}
+ osc.setPeriodicWave(ac.createPeriodicWave(re,im,{disableNormalization:true}));vol.gain.setTargetAtTime(.4/Math.max(2.5,ym),ac.currentTime,.02);
+}
+function sound(w){
+ if(w!=null&&(!osc||w!=which)){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;which=w;if(!osc){ac=ac||new C();ac.resume();osc=ac.createOscillator();osc.frequency.value=100;vol=ac.createGain();vol.gain.value=0;osc.connect(vol).connect(ac.destination);tone();osc.start()}else tone()}
+ else if(osc){vol.gain.cancelScheduledValues(ac.currentTime);vol.gain.setTargetAtTime(0,ac.currentTime,.02);osc.stop(ac.currentTime+.15);osc=null}
+ document.querySelectorAll('[data-s]').forEach(b=>{const on=!!osc&&+b.dataset.s==which;b.setAttribute('aria-pressed',on);b.textContent=on?'Couper le son':['Avant','Après'][b.dataset.s]});
+}
+
+const btn=o=>Object.entries(o).map(([k,v])=>`<button data-p="${k}">${v.l||v}</button>`).join('');
+$('sig').innerHTML=btn({...sig,defi:'Défi'});$('fil').innerHTML=btn(fil);
+$('par').innerHTML=Object.entries(par).map(([k,v])=>`<div class="pa"><button id="p-${k}">${v.l}</button><input type="range" id="l-${k}" min="0.05" max="1" step="0.05" aria-label="Niveau : ${v.l}"></div>`).join('');
+$('sig').onclick=e=>{const p=e.target.dataset.p;if(p=='defi')newGame();else if(p){save();quit();S.sig=p;up()}};
+$('fil').onclick=e=>{const p=e.target.dataset.p;if(!p||p==S.fil)return;save();setFil(p);up();if(p=='man'&&S.v<60)view(90)};
+const slide=(id,fn)=>{let live=false;$(id).oninput=e=>{if(!live){save();live=true}fn(+e.target.value);up()};$(id).onchange=()=>{live=false}};
+for(const k in par){$('p-'+k).onclick=()=>{save();S.on={...S.on,[k]:!S.on[k]};up()};slide('l-'+k,v=>{S.lv={...S.lv,[k]:v}})}
+slide('f1',v=>setF(1,v));slide('f2',v=>setF(2,v));
+$('ord').onchange=e=>{save();S.ord=+e.target.value;up()};
+$('all1').onclick=$('all0').onclick=e=>{save();S.man=Array(KM+1).fill(+(e.target.id=='all1'));up()};
+$('draw').onclick=()=>{save();S.n=noise();up()};
+$('undo').onclick=()=>{if(past.length){Object.assign(S,JSON.parse(past.pop()));up()}};
+$('cl').onchange=e=>{S.clean=e.target.checked;draw()};
+$('V').oninput=e=>{cancelAnimationFrame(anim);S.v=+e.target.value;up()};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>view(+b.dataset.v));
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>sound(+b.dataset.s));
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&osc)sound(null)});
+$('gnew').onclick=$('lv').onchange=newGame;
+$('ghint').onclick=()=>{save();S.g={...S.g,h:1};up()};
+$('gsol').onclick=()=>{save();const{e,fil,fc,f1,f2}=S.g;Object.assign(S,{fil,ord:0,fc:fc??S.fc,f1:f1??S.f1,f2:f2??S.f2,g:{...S.g,sol:true}});up()};
+
+const sv=$('s'),pos=e=>{const r=sv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+const inF=(x,y)=>{const a=G.X(TF,0),f=(x-a)/(G.X(TF,u(100))-a)*100;return[f,(G.Y(TF,u(f),0)-y)/G.ky]};
+function paint(a,b){const i=clamp(Math.round(a[0]/DFQ),0,KM),j=clamp(Math.round(b[0]/DFQ),0,KM),n=Math.abs(j-i),s=Math.sign(j-i),c=v=>{v=clamp(v/gh(),0,1);return v<.04?0:v>.96?1:+v.toFixed(3)};
+ const m=[...S.man];for(let q=0;q<=n;q++)m[i+s*q]=c(n?a[1]+(b[1]-a[1])*q/n:b[1]);S.man=m}
+sv.onpointerdown=e=>{
+ if(e.button)return;const id=e.target.id,[x,y]=pos(e);
+ if(id=='h1'||id=='h2'){save();let i=+id[1];drag={i,dx:x-G.X(TF,u(band()?S['f'+i]:S.fc))}}
+ else if(id=='hp'&&S.fil=='man'){save();drag={m:inF(x,y)};paint(drag.m,drag.m)}
+ else return sv.onpointermove(e);
+ e.preventDefault();sv.setPointerCapture(e.pointerId);hov=0;tc=null;up()};
+sv.onpointermove=e=>{
+ const[x,y]=pos(e);
+ if(drag){if(drag.i)setF(drag.i,inF(x-drag.dx,y)[0]);else{const r=sv.getBoundingClientRect(),l=e.getCoalescedEvents?.()||[];for(const v of l.length?l:[e]){const q=inF(v.clientX-r.left,v.clientY-r.top);paint(drag.m,q);drag.m=q}}return up()}
+ let k=0,t=null;
+ if(e.target.id=='hp'){const f=inF(x,y)[0]/DFQ;let b=1.2;for(let i=1;i<=KM;i++)if(A.ci[i]>.004&&Math.abs(i-f)<b){b=Math.abs(i-f);k=i}}
+ else if(!e.target.classList.contains('hh')&&G.c>.3){t=(x-G.X(0,F0))/(G.s*KT*G.c);if(t<0||t>TE||Math.abs(y-G.Y(t,F0,0))>ym*G.ky)t=null}
+ if(k!=hov||t!==tc){hov=k;tc=t;draw()}};
+sv.onpointerup=sv.onpointercancel=()=>{if(drag){drag=null;up()}};
+sv.onpointerleave=()=>{if(!drag){tc=null;hov=0;draw()}};
+$('d').onpointermove=$('d').onpointerdown=e=>{const r=$('d').getBoundingClientRect(),t=(e.clientX-r.left-40)/(r.width-56)*TE;hov=0;tc=t<0||t>TE?null:t;draw()};
+$('d').onpointerleave=()=>{tc=null;draw()};
+
+const set=o=>{save();S.g=null;S.on={der:false,s50:false,br:false,...o.on};S.lv={der:.6,s50:.5,br:.3};S.clean=true;const{on,...r}=o;Object.assign(S,{ord:0},r);up();view(45)};
+const demos=[
+ ['Viser juste pour enlever le 50 Hz','Un passe-bas supprime le 50 Hz, mais aussi toutes les harmoniques au-dessus, et les fronts s’adoucissent. Un coupe-bande étroit ne retire que la raie gênante.','Coupe-bande autour de 50 Hz',()=>set({sig:'carre',on:{s50:true},fil:'cb',f1:48,f2:52})],
+ ['Le bruit est partout','Il occupe toutes les fréquences, y compris celles du signal. Baissez la coupure : le bruit diminue, puis le signal s’abîme. Cherchez l’écart le plus petit.','Triangle bruité',()=>set({sig:'tri',on:{br:true},fil:'pb',fc:60})],
+ ['Retirer une dérive lente','La ligne de base ondule à 2,5 Hz, sous le fondamental à 5 Hz. Un passe-haut placé entre les deux la supprime sans toucher au signal.','Passe-haut à 4 Hz',()=>set({sig:'scie',on:{der:true},fil:'ph',fc:4})],
+ ['Séparer deux sinusoïdes','Le signal additionne 5 Hz et 80 Hz. Un passe-haut garde l’aigu ; passez en passe-bas pour garder le grave.','Garder l’aigu',()=>set({sig:'duo',fil:'ph',fc:40})],
+ ['Du sinus redressé à la tension continue','La moyenne est la raie à 0 Hz. Un passe-bas de coupure très basse ne garde presque qu’elle : c’est le lissage d’une alimentation.','Lisser, ordre 2',()=>set({sig:'red',fil:'pb',fc:2,ord:2})],
+ ['Un passe-bas peut intégrer','Bien au-dessus de sa coupure, un passe-bas d’ordre 1 a un gain en 1/f et retarde de 90°. Le carré ressort en triangle, très atténué.','Carré, ordre 1 à 1 Hz',()=>set({sig:'carre',fil:'pb',fc:1,ord:1})]];
+$('try').insertAdjacentHTML('beforeend',demos.map((d,i)=>`<div><h3>${d[0]}</h3><p>${d[1]}</p><button data-d="${i}">${d[2]}</button></div>`).join(''));
+$('try').onclick=e=>{const i=e.target.dataset.d;if(i!=null){demos[i][3]();$('s').scrollIntoView({block:'center',behavior:still()?'auto':'smooth'})}};
+
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,past:past.slice(-10)}));
+const start=d=>{if(d?.S?.man?.length==KM+1){S={...S,...d.S};past=d.past||[]}if(S.g)$('lv').value=S.g.lv;up();const ro=new ResizeObserver(()=>draw());ro.observe($('s'));ro.observe($('d'))};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>

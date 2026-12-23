@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Synthèse harmonique</title>
+<meta name="claude:search" content="Page interactive en français sur la synthèse de Fourier. On choisit ou on dessine un signal, on règle le nombre d’harmoniques, leurs amplitudes et leurs phases, et on écoute le résultat. Signal, sinusoïdes et spectre sont liés dans une vue en perspective qui pivote ; une autre vue montre les cercles tournants. Un mode défi fait retrouver un signal mystère. Autres noms : série de Fourier, décomposition spectrale, épicycles, phénomène de Gibbs.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101318);--ink:light-dark(#10131a,#eceef2);--mut:light-dark(#565d6b,#a4acba);--line:light-dark(#c9cdd6,#3b424f);--pan:light-dark(#eef1f8,#191e27);--acc:light-dark(#1f2fe0,#8f9bff);--on:light-dark(#fff,#101318)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+main{display:flex;flex-direction:column}main>*{width:100%}[hidden]{display:none!important}
+header,main>*{padding-inline:max(16px,calc((100vw - 1240px)/2))}
+header{padding-top:20px}
+h1,h2{font-family:"STIX Two Text",Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,4vw,38px)}h2{font-size:25px}
+p{margin:6px 0 0;max-width:68ch}
+.bar{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;padding-block:16px 6px}
+.f{display:grid;gap:4px}.f>span,.f>label{font-size:14px;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=range]{height:44px;margin:0;accent-color:var(--c,var(--acc));width:100%}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--c,var(--acc));margin:0}
+#mix input[type=range]{appearance:none;-webkit-appearance:none;background:linear-gradient(var(--mut),var(--mut)) center/2px 14px no-repeat,linear-gradient(var(--line),var(--line)) center/100% 4px no-repeat}
+#mix input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--c);border:2px solid var(--bg)}
+#mix input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--c);border:2px solid var(--bg)}
+#N{width:min(240px,44vw)}
+#nv{font:600 28px/1 "STIX Two Text",serif;min-width:1.4em;text-align:center}
+.fig{position:relative}
+svg{display:block;width:100%;height:clamp(400px,66vh,680px);user-select:none;-webkit-user-select:none;font-family:"STIX Two Text",Georgia,serif}
+.pad{padding-block:12px 4px}.pad[hidden]{display:none}#d{height:clamp(190px,27vh,250px);background:var(--pan);border-radius:6px;cursor:crosshair;touch-action:none}
+.pad .row{justify-content:space-between;margin-bottom:8px}.pad p{margin:0}
+select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 10px}
+.defi .band{order:1;padding-block:16px}.defi .fig{order:2}.defi .under{order:3}.defi .try{order:4}
+.defi .stats,.defi .band>p,.defi #h0,.defi .h.off{display:none}
+#gmsg{font-size:18px;min-width:15em}#gbar{height:8px;border-radius:4px;background:var(--line);flex:1 1 160px;overflow:hidden}#gbar i{display:block;height:100%;background:var(--acc)}
+.hit{fill:transparent;cursor:ns-resize;touch-action:none}
+.under{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px 40px;align-items:center;padding-block:4px 20px}
+#read{min-height:3em;margin:0;font-variant-numeric:tabular-nums}
+.band{background:var(--pan);padding-block:28px 32px}
+.stats{display:flex;flex-wrap:wrap;gap:12px 48px;margin:0 0 22px}
+.stats div{display:grid}.stats dt{order:2;color:var(--mut);font-size:15px}.stats dd{margin:0;font:600 34px/1.1 "STIX Two Text",serif}
+#mix{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:0 36px;margin-top:10px}
+.h{display:grid;grid-template-columns:22px 66px minmax(0,1fr) 64px;gap:10px;align-items:center;min-height:44px}
+.h.off{opacity:.38}.h output{text-align:right;font-variant-numeric:tabular-nums}
+.h label{font-family:"STIX Two Text",serif;white-space:nowrap}
+.try{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 36px;padding-block:32px 48px}
+.try h2{grid-column:1/-1}.try h3{font-size:18px;margin:0}.try button{margin-top:10px}
+@media(max-width:700px){.under{grid-template-columns:minmax(0,1fr)}#mix{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><h1>Synthèse harmonique</h1>
+<p>Un signal périodique est une somme de sinusoïdes de fréquences <i>n</i>/<i>T</i>. Choisissez combien vous en gardez et avec quelle amplitude.</p></header>
+<main>
+<div class="bar">
+ <div class="f"><span>Signal de départ</span><div class="row" id="pre"></div></div>
+ <div class="f"><label for="N">Harmoniques gardées, jusqu’au rang</label><div class="row"><button id="mn" aria-label="Une harmonique de moins">−</button><input type="range" id="N" min="1" max="15" step="1"><button id="pl" aria-label="Une harmonique de plus">+</button><span id="nv"></span><button id="play">Ajouter une à une</button></div></div>
+ <div class="f"><label for="hz">Son, avec 1/<i>T</i> égal à</label><div class="row"><select id="hz"><option value="110">110 Hz</option><option value="220" selected>220 Hz</option><option value="440">440 Hz</option></select><button id="snd" aria-pressed="false">Écouter</button></div></div>
+</div>
+<section class="pad" id="pad" hidden>
+ <div class="row" id="gtop"><div class="row"><label for="lv">Niveau</label><select id="lv"><option value="0">Facile, 3 harmoniques</option><option value="1">Moyen, 5 harmoniques</option><option value="2">Difficile, 7 harmoniques</option></select><button id="gnew">Nouveau signal</button><button id="ghint">Indice</button><button id="gsol">Solution</button></div><div id="gbar"><i></i></div><output id="gmsg"></output></div>
+ <div class="row" id="dtop"><p>Dessinez une période, de 0 à <i>T</i>. En pointillé votre dessin, en trait plein la somme des harmoniques gardées.</p><div class="row"><button id="undo2">Annuler</button><button id="smooth">Lisser</button><button id="clear">Effacer</button></div></div>
+ <svg id="d" role="img" aria-label="Zone de dessin d’une période du signal"></svg>
+</section>
+<div class="fig"><svg id="s" role="img" aria-label="Vue en perspective : signal temporel, sinusoïdes et spectre"><g id="g"></g><g id="hits"></g></svg></div>
+<div class="under">
+ <div class="f" id="cc" hidden><label for="tau">Instant <i>t</i>, sur deux périodes</label><input type="range" id="tau" min="0" max="2" step="0.002"><div class="row"><button id="run">Pause</button><select id="spd" aria-label="Vitesse"><option value="0.08">Lent</option><option value="0.18" selected>Normal</option><option value="0.4">Rapide</option></select><button id="cx">Revenir à la perspective</button></div></div>
+ <div class="f" id="vc"><label for="V">Faire pivoter : du temps vers les fréquences</label><input type="range" id="V" min="0" max="90" step="1"><div class="row"><button data-v="0">Temps</button><button data-v="42">Perspective</button><button data-v="90">Fréquences</button><button id="cir">Cercles tournants</button></div></div>
+ <p id="read" aria-live="off"></p>
+</div>
+<section class="band">
+ <dl class="stats"><div><dt>sinusoïdes non nulles</dt><dd id="k1"></dd></div><div><dt>valeur maximale du signal</dt><dd id="k2"></dd></div><div><dt>écart efficace au signal idéal</dt><dd id="k3"></dd></div></dl>
+ <div class="row" style="justify-content:space-between"><h2><span id="ttl">Amplitudes</span> <i><span id="sym">b</span><sub>n</sub></i></h2><div class="row"><span class="row" id="tabs" style="margin-right:10px"><button data-m="amp">Amplitudes</button><button data-m="ph">Phases</button><button id="rnd">Phases au hasard</button></span><label class="row" id="idl" style="min-height:44px;margin-right:10px"><input type="checkbox" id="ideal"> Montrer le signal idéal</label><button id="undo">Annuler</button><button id="reset">Rétablir</button></div></div>
+ <p>Tirez les points du spectre ou ces curseurs. Une amplitude négative retourne la sinusoïde. La case coupe ou remet une harmonique. <span id="phx" hidden>Chaque harmonique a aussi une phase, qui la décale dans le temps sans changer son amplitude : <i>y</i>(<i>t</i>) = moyenne + Σ <i>c<sub>n</sub></i> sin(2π<i>nt</i>/<i>T</i> + <i>φ<sub>n</sub></i>).</span></p>
+ <div id="mix"></div>
+</section>
+<section class="try" id="try"><h2>À essayer avec les étudiants</h2></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),M=15,PI=Math.PI,TE=2.5;
+const col=['#1f2fe0','#c2378f','#4fb544','#0f8f86','#c4201a','#8a5a2b','#e8901c','#5f6b7a','#8a3a9c','#8f8f14','#3aa0d0','#b5533c','#2b5fa8','#d4688a','#4a7a2a']
+ .map(c=>`light-dark(${c},color-mix(in oklab,${c},white 32%))`);
+const odd=n=>n%2;
+// b : coefficient de sin(2πnt/T) ; x : signal idéal (t en périodes) ; P : puissance moyenne ; e : enveloppe
+const pre={
+ carre:{l:'Carré',b:n=>odd(n)?4/(n*PI):0,x:t=>Math.sign(Math.sin(2*PI*t)),P:1,e:f=>4/(PI*f)},
+ tri:{l:'Triangle',b:n=>odd(n)?8/(PI*PI*n*n)*(n%4==1?1:-1):0,x:t=>2/PI*Math.asin(Math.sin(2*PI*t)),P:1/3,e:f=>8/(PI*PI*f*f),two:1},
+ scie:{l:'Dent de scie',b:n=>2/(n*PI)*(odd(n)?1:-1),x:t=>2*(t-Math.round(t)),P:1/3,e:f=>2/(PI*f),two:1},
+ sinus:{l:'Sinus',b:n=>n==1?1:0,x:t=>Math.sin(2*PI*t),P:.5},
+ zero:{l:'Zéro',b:()=>0},
+ main:{l:'Dessiner à la main',b:n=>S.D.b[n-1],x:t=>S.D.x[Math.floor((t-Math.floor(t))*K)%K],get P(){return S.D.x.reduce((a,v)=>a+v*v,0)/K}},
+ defi:{l:'Défi',b:n=>S.g?.t[n-1]||0,x:t=>S.g?S.g.t.reduce((a,c,i)=>a+c*Math.sin(2*PI*(i+1)*t),0):0,get P(){return S.g?S.g.t.reduce((a,c)=>a+c*c/2,0):0}}};
+// Dessin : K valeurs sur une période, puis moyenne, amplitude et phase de chaque harmonique
+const K=512,LIM=1.15;
+function analyse(x){
+ const D={x,b:[],ph:[],m:x.reduce((a,v)=>a+v,0)/K};
+ for(let n=1;n<=M;n++){let a=0,b=0;for(let i=0;i<K;i++){const w=2*PI*n*(i+.5)/K;a+=x[i]*Math.cos(w);b+=x[i]*Math.sin(w)}
+  a*=2/K;b*=2/K;const c=Math.hypot(a,b);D.b.push(c<1e-6?0:c);D.ph.push(c<1e-6?0:Math.atan2(a,b))}
+ return D}
+// En mode défi, pre.defi.b est la cible : l'étudiant part de zéro
+const fresh=p=>p=='defi'?Array(M).fill(0):Array.from({length:M},(_,i)=>pre[p].b(i+1));
+let S={p:'carre',N:11,b:fresh('carre'),off:[],v:42,ideal:false,ph:Array(M).fill(0),m:0,D:analyse(Array(K).fill(0)),g:null,mode:'amp',cir:false},past=[],hov=0,tc=null,drag=null,timer=0,anim=0,ym=1.45,hs=Array(M).fill(.1),G;
+const fr=(x,d=2)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−').replace(/^−(0,0+)$/,'$1');
+const amp=n=>n>S.N||S.off.includes(n)?0:S.b[n-1];
+const wave=(n,t)=>amp(n)*Math.sin(2*PI*n*t+S.ph[n-1]);
+const sum=t=>{let y=S.m;for(let n=1;n<=S.N;n++)y+=wave(n,t);return y};
+const save=()=>{past.push(JSON.stringify({p:S.p,N:S.N,b:S.b,off:S.off,ph:S.ph,m:S.m,D:S.D,g:S.g}));if(past.length>40)past.shift()};
+const ref=n=>S.p=='main'?S.D.ph[n-1]:0,gen=()=>S.p=='main'||S.mode=='ph'||S.ph.some(v=>v);
+const same=()=>S.b.every((v,i)=>Math.abs(v-pre[S.p].b(i+1))<1e-9)&&!S.ph.some(v=>v);
+const pure=()=>!S.off.some(n=>n<=S.N)&&S.b.every((v,i)=>Math.abs(v-pre[S.p].b(i+1))<1e-9);
+const peak=()=>{let m=0;for(let i=0;i<=1500;i++)m=Math.max(m,Math.abs(sum(i/1500)));return m};
+
+// Géométrie : t vers la droite et l'avant, f vers la droite et le fond, y vertical.
+const KT=4,DF=.72,F0=-1.9,FE=M+1.3,TF=TE+.3;
+function geo(){
+ const W=$('s').clientWidth,H=$('s').clientHeight,a=S.v*PI/180,c=Math.cos(a),q=Math.sin(a),px=W<600?20:46;
+ const t0=-.12,L=[[t0,F0],[TE+.12,F0],[TF,0],[TF,FE],[t0,M]];
+ const X=(t,f)=>t*KT*c+f*DF*q,Z=(t,f)=>f*DF*c-t*KT*q;
+ const xs=L.map(p=>X(...p)),x0=Math.min(...xs);
+ // hauteur utile : les panneaux font ±ym, chaque sinusoïde ±sa propre amplitude
+ const C=[...L.slice(0,4).map(p=>[Z(...p),ym]),...hs.flatMap((h,i)=>[[Z(0,i+1),h],[Z(TF,i+1),h]])],zs=C.map(p=>p[0]),dz=Math.max(...zs)-Math.min(...zs);
+ const s=(W-2*px)/(Math.max(...xs)-x0),sp=Math.min(.55,.52*H/(s*dz))*Math.min(1,Math.sin(2*a)*1.02);
+ const pt=14,pb=34,k=s*sp;let ky=1e9;for(const i of C)for(const j of C)ky=Math.min(ky,(H-pt-pb-k*(i[0]-j[0]))/(i[1]+j[1]));
+ const bot=Math.max(...C.map(p=>p[1]*ky-k*p[0]));
+ return{W,H,c,q,s,sp,ky,X:(t,f)=>px+s*(X(t,f)-x0),Y:(t,f,y)=>H-pb-bot-k*Z(t,f)-y*ky};
+}
+const P=(t,f,y)=>G.X(t,f).toFixed(1)+' '+G.Y(t,f,y).toFixed(1);
+const path=(d,at)=>`<path d="${d}" fill="none" ${at}/>`;
+// Texte couché dans le plan du temps ou des fréquences
+function txt(pl,t,f,y,dx,dy,str,size=17,anc='middle',ex=''){
+ let u=pl=='t'?[G.c,G.sp*G.q]:[G.q,-G.sp*G.c];const k=Math.hypot(...u)||1;u=u.map(v=>v/k);
+ return `<text transform="matrix(${u[0]} ${u[1]} 0 1 ${P(t,f,y)})" x="${dx}" y="${dy}" font-size="${size}" text-anchor="${anc}" style="fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round" ${ex}>${str}</text>`;
+}
+const it=s=>`<tspan font-style="italic">${s}</tspan>`,subn=`<tspan font-size=".7em" dy="4" font-style="italic">n</tspan>`;
+const DEFS=`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1.5L10 5L0 8.5Z" style="fill:var(--ink)"/></marker></defs>`;
+function draw(){
+ if(S.cir)return circles();$('hits').style.display='';
+ G=geo();const o=[],small=G.W<600,fs=small?14:18,wide=G.c>.3,spec=G.q>.3,Y=ym*.98;
+ const ink='style="stroke:var(--ink)"',grey='style="stroke:var(--line)"';
+ // sinusoïdes, du fond vers l'avant
+ for(let n=S.N;n>=1;n--){
+  const b=amp(n),dim=hov&&hov!=n?.18:1;
+  o.push(path(`M${P(0,n,0)}L${P(TF,n,0)}`,grey+' stroke-width="1"'));
+  if(b){const k=Math.max(200,n*50);let d='';for(let i=0;i<=k;i++){const t=TE*i/k;d+=(i?'L':'M')+P(t,n,wave(n,t))}
+   o.push(path(d,`style="stroke:${col[n-1]}" stroke-width="${hov==n?3.2:1.9}" stroke-linejoin="round" opacity="${dim}"`));}
+  if(wide&&spec&&!small&&b)o.push(`<text x="${G.X(0,n)-8}" y="${G.Y(0,n,0)+4}" text-anchor="end" font-size="14" opacity="${dim}" style="fill:var(--mut)">${n==1?'':n}<tspan font-style="italic">f</tspan>₁</text>`);
+ }
+ if(S.m)o.push(path(`M${P(0,0,S.m)}L${P(TF,0,S.m)}`,ink+' stroke-width="1.6" opacity=".6"'));
+ // panneau temporel
+ const a=-.12,z=TE+.12;
+ o.push(`<path d="M${P(a,F0,Y)}L${P(z,F0,Y)}L${P(z,F0,-Y)}L${P(a,F0,-Y)}Z" style="fill:var(--bg);fill-opacity:.35;stroke:var(--line)"/>`);
+ if(wide){
+  o.push(path(`M${P(a,F0,0)}L${P(z,F0,0)}`,ink+' stroke-width="1.6" marker-end="url(#ar)"'),path(`M${P(0,F0,-Y*.9)}L${P(0,F0,Y*.94)}`,ink+' stroke-width="1.6" marker-end="url(#ar)"'));
+  if(S.ideal&&pre[S.p].x){let d='',h=0;for(let i=0;i<=1000;i++){const t=TE*i/1000;d+=(i?'L':'M')+P(t,F0,pre[S.p].x(t+1e-7))}o.push(path(d,'style="stroke:var(--mut)" stroke-width="1.6" stroke-dasharray="6 5"'))}
+ }
+ let d='';for(let i=0;i<=1200;i++){const t=-.05+(TE+.05)*i/1200;d+=(i?'L':'M')+P(t,F0,sum(t))}
+ o.push(path(d,ink+` stroke-width="${small?2.2:3}" stroke-linejoin="round"`));
+ if(wide){
+  for(const v of[1,-1])o.push(path(`M${P(0,F0,v)}l-6 0`,ink),`<text x="${G.X(0,F0)-9}" y="${G.Y(0,F0,v)+5}" font-size="${fs-3}" text-anchor="end" style="fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px">${v<0?'−':''}<tspan font-style="italic">A</tspan></text>`);
+  for(const k of[1,2])o.push(txt('t',k,F0,0,4,fs+4,(k>1?k:'')+it('T'),fs));
+  o.push(txt('t',TE+.06,F0,0,0,fs+6,it('t'),fs,'end'),txt('t',0,F0,Y*.9,12,4,it('y')+'('+it('t')+')',fs,'start'));
+  if(!small||!spec)o.push(txt('t',TE/2,F0,-Y,0,fs+4,'Domaine temporel',fs));
+ }
+ // panneau fréquentiel
+ o.push(`<path d="M${P(TF,-.6,Y)}L${P(TF,FE,Y)}L${P(TF,FE,-Y)}L${P(TF,-.6,-Y)}Z" style="fill:var(--bg);fill-opacity:.55;stroke:var(--line)"/>`);
+ if(spec){
+  o.push(path(`M${P(TF,-.4,0)}L${P(TF,FE,0)}`,ink+' stroke-width="1.6" marker-end="url(#ar)"'),path(`M${P(TF,0,-Y*.9)}L${P(TF,0,Y*.94)}`,ink+' stroke-width="1.6" marker-end="url(#ar)"'));
+  const e=pre[S.p].e;if(e&&pure())for(const g of pre[S.p].two?[1,-1]:[1]){let d='',f=.3;while(e(f)>Y*.9)f+=.01;for(let i=0;f<=M+.8;f+=.08,i++)d+=(i?'L':'M')+P(TF,f,g*e(f));o.push(path(d,'style="stroke:var(--mut)" stroke-dasharray="5 5" opacity=".6"'))}
+  if(S.m)o.push(path(`M${P(TF,0,0)}L${P(TF,0,S.m)}`,ink+' stroke-width="5"'),`<circle cx="${G.X(TF,0)}" cy="${G.Y(TF,0,S.m)}" r="${small?4:6}" style="fill:var(--ink);stroke:var(--bg);stroke-width:1.5"/>`);
+  const step=G.s*DF*G.q;
+  for(let n=1;n<=M;n++){
+   const b=amp(n),on=n<=S.N,big=b<0?-1:1;
+   if(b)o.push(path(`M${P(TF,n,0)}L${P(TF,n,b)}`,`style="stroke:${col[n-1]}" stroke-width="${hov==n?5:3}"`));
+   o.push(`<circle cx="${G.X(TF,n)}" cy="${G.Y(TF,n,b)}" r="${on?(hov==n?8:small?4:6):2.5}" style="fill:${on?(S.off.includes(n)?'var(--bg)':col[n-1]):'var(--line)'};stroke:${S.off.includes(n)&&on?col[n-1]:'var(--bg)'};stroke-width:1.5"/>`);
+   if(step>26||(odd(n)&&step>15)||n==1||(n%5==0&&step>7&&step<=15)){const yy=b<0?-15:0;o.push(txt('f',TF,n,0,0,yy||fs+3,(n==1?'1':n)+'/'+it('T'),step>32?15:13))}
+  }
+  o.push(txt('f',TF,FE,0,0,-12,it('f')+subn,fs,'end'),txt('f',TF,0,Y*.9,12,4,it(gen()?'c':'b')+subn,fs,'start'));
+  if(!small||!wide)o.push(txt('f',TF,FE/2,-Y,0,fs+4,'Domaine fréquentiel',fs));
+ }
+ // lecture à un instant t
+ if(tc!=null){
+  o.push(path(`M${P(tc,F0,-Y)}L${P(tc,F0,Y)}`,'style="stroke:var(--mut)" stroke-dasharray="3 3"'));
+  for(let n=S.N;n>=1;n--)if(amp(n))o.push(`<circle cx="${G.X(tc,n)}" cy="${G.Y(tc,n,wave(n,tc))}" r="4.5" style="fill:${col[n-1]};stroke:var(--bg);stroke-width:1.5"/>`);
+  o.push(`<circle cx="${G.X(tc,F0)}" cy="${G.Y(tc,F0,sum(tc))}" r="6" style="fill:var(--ink);stroke:var(--bg);stroke-width:2"/>`);
+ }
+ $('g').innerHTML=DEFS+o.join('');
+ [...$('hits').children].forEach((h,i)=>{const n=i+1;h.setAttribute('cx',G.X(TF,n));h.setAttribute('cy',G.Y(TF,n,amp(n)));h.setAttribute('r',Math.max(8,Math.min(20,G.s*DF*G.q*.6)));h.style.display=n<=S.N&&spec?'':'none'});
+ read();
+}
+function read(){
+ let s;
+ if(tc!=null){const l=[];for(let n=1;n<=S.N;n++)if(amp(n))l.push(wave(n,tc));if(S.m)l.unshift(S.m);
+  s=`À t = ${fr(tc)} T, on additionne : `+(l.map((v,i)=>(i?(v<0?' − ':' + '):(v<0?'−':''))+fr(Math.abs(v))).join('')||'0')+` = ${fr(sum(tc))} A`}
+ else if(hov)s=`Harmonique ${hov} : fréquence ${hov==1?'1':hov}/T, amplitude ${fr(amp(hov))} A${gen()?`, phase ${fr(S.ph[hov-1]*180/PI,0)}°`:''}${hov==1?' (fondamental)':''}`;
+ else s='Survolez ou touchez le panneau temporel pour voir la somme à un instant donné, ou un point du spectre pour repérer sa sinusoïde.';
+ $('read').textContent=s;
+}
+function ui(){
+ $('N').value=S.N;$('nv').textContent=S.N;$('mn').disabled=S.N==1;$('pl').disabled=S.N==M;$('V').value=S.v;$('ideal').checked=S.ideal;$('ideal').disabled=!pre[S.p].x;$('undo').disabled=$('undo2').disabled=!past.length;
+ $('play').textContent=timer?'Arrêter':'Ajouter une à une';
+ for(const b of $('pre').children)b.setAttribute('aria-pressed',b.dataset.p==S.p&&(S.p=='main'||S.p=='defi'||same()));
+ document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v==Math.round(S.v)&&!S.cir));
+ for(let n=1;n<=M;n++){const r=$('b'+n);if(document.activeElement!=r||+r.value!=S.b[n-1])r.value=S.b[n-1];r.disabled=$('c'+n).disabled=n>S.N;$('c'+n).checked=!S.off.includes(n);{const h=$('p'+n),dg=Math.round(S.ph[n-1]*180/PI),q=S.mode=='ph';h.value=dg;h.disabled=!amp(n);h.hidden=!q;r.hidden=q;$('l'+n).htmlFor=(q?'p':'b')+n;$('o'+n).textContent=q?String(dg).replace('-','−')+'°':fr(amp(n));$('o'+n).htmlFor=(q?'p':'b')+n;r.step=S.p=='defi'?.05:.01}$('h'+n).classList.toggle('off',n>S.N)}
+ const man=S.p=='main',gm=S.p=='defi',q=S.mode=='ph';document.body.classList.toggle('defi',gm);$('pad').hidden=!man&&!gm;$('gtop').hidden=!gm;$('dtop').hidden=!man;$('phx').hidden=!gen();$('sym').textContent=q?'φ':gen()?'c':'b';$('ttl').textContent=q?'Phases':'Amplitudes';$('tabs').hidden=$('idl').hidden=gm;$('rnd').hidden=!q;$('h0').hidden=q;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==S.mode));$('cc').hidden=!S.cir;$('vc').hidden=S.cir;$('b0').value=S.m;$('o0').textContent=fr(S.m);if(man||gm)pad();
+ let k=0,e=(S.m-(man?S.D.m:0))**2-(man?S.D.m**2:0);const I=pre[S.p],Pw=I.P||0;for(let n=1;n<=S.N;n++){const c=I.b(n),a=amp(n);if(Math.abs(a)>.0005)k++;e+=(a*a-2*a*c*Math.cos(S.ph[n-1]-ref(n)))/2}
+ $('k1').textContent=k;$('k2').textContent=fr(peak())+' A';const ec=Pw>1e-5?Math.sqrt(Math.max(0,(Pw+e)/Pw))*100:0;if(gm)score(ec);$('k3').textContent=Pw>1e-5?fr(ec,0)+' %':'sans objet';
+}
+const lim=()=>S.p=='main'?LIM:ym;
+function score(ec){
+ const g=S.g;$('gbar').firstElementChild.style.width=Math.max(0,100-ec)+'%';
+ const ok=ec<5,h=g.h?` avec ${g.h} indice${g.h>1?'s':''}`:' sans indice';
+ $('gmsg').textContent=g.sol?'Solution affichée. Essayez un autre signal.':ok?`Trouvé${h} !`:`Écart : ${fr(ec,0)} %, à amener sous 5 %`;$('ghint').disabled=$('gsol').disabled=ok||g.sol;
+}
+function mystery(){
+ const lv=+$('lv').value,N=[3,5,7][lv],st=lv==2?.1:.25,mx=[4,3,8][lv];let t;
+ do t=Array.from({length:N},(_,i)=>i&&Math.random()<.3?0:+((1+Math.floor(Math.random()*mx))*st*(lv&&i&&Math.random()<.5?-1:1)).toFixed(2));while(t.filter(v=>v).length<2);
+ return{t,h:0,sol:false,lv};
+}
+function newGame(){stop();save();S.g=mystery();S.p='defi';S.N=S.g.t.length;S.b=fresh('defi');S.off=[];S.ph=Array(M).fill(0);S.m=0;S.mode='amp';S.ideal=true;up()}
+// Cercles tournants : chaque vecteur a pour longueur l'amplitude et fait n tours par période
+let tau=0,run=0,t1=0,ys=[],E=1;
+const TW=2,NP=700;
+function cache(){
+ E=Math.abs(S.m)+.2;ys=Array.from({length:NP+1},(_,i)=>sum(TW*i/NP));
+ for(let i=0;i<240;i++){let x=0,y=S.m;for(let n=1;n<=S.N;n++){const a=amp(n);if(!a)continue;const w=2*PI*n*i/240+S.ph[n-1];E=Math.max(E,Math.abs(x)+Math.abs(a),Math.abs(y)+Math.abs(a));x+=a*Math.cos(w);y+=a*Math.sin(w)}}
+}
+function circles(){
+ const W=$('s').clientWidth,H=$('s').clientHeight,sm=W<600,L=W*(sm?.46:.42),k=Math.min((H-40)/2,L/2-6)/E,cx=L/2+4,cy=H/2,X0=L+(sm?18:46),XW=W-X0-(sm?16:40),o=[],X=t=>X0+XW*t/TW,Yy=y=>cy-y*k,ink='style="stroke:var(--ink)"';
+ let x=0,y=S.m;
+ o.push(path(`M${cx-E*k} ${cy}H${cx+E*k}M${cx} ${cy-E*k}V${cy+E*k}`,'style="stroke:var(--line)"'));
+ if(S.m)o.push(path(`M${cx} ${cy}V${Yy(S.m)}`,ink+' stroke-width="4"'));
+ for(let n=1;n<=S.N;n++){const a=amp(n);if(!a)continue;const w=2*PI*n*tau+S.ph[n-1],x2=x+a*Math.cos(w),y2=y+a*Math.sin(w);
+  o.push(`<circle cx="${cx+x*k}" cy="${Yy(y)}" r="${Math.abs(a)*k}" fill="none" style="stroke:${col[n-1]}" stroke-width="1.6" opacity=".6"/>`,path(`M${cx+x*k} ${Yy(y)}L${cx+x2*k} ${Yy(y2)}`,`style="stroke:${col[n-1]}" stroke-width="3" stroke-linecap="round"`));x=x2;y=y2}
+ const seg=(a,b)=>{let d='';for(let i=a;i<=b;i++)d+=(i==a?'M':'L')+X(TW*i/NP).toFixed(1)+' '+Yy(ys[i]).toFixed(1);return d},j=Math.floor(tau/TW*NP);
+ o.push(path(`M${X0} ${cy}H${W-6}`,ink+' stroke-width="1.6" marker-end="url(#ar)"'),path(`M${X0} ${cy+E*k}V${cy-E*k}`,ink+' stroke-width="1.6" marker-end="url(#ar)"'));
+ for(const t of[1,2])o.push(path(`M${X(t)} ${cy-5}v10`,ink),`<text x="${X(t)}" y="${cy+22}" text-anchor="middle" font-size="16" style="fill:var(--ink)">${t>1?t:''}${it('T')}</text>`);
+ for(const v of[1,-1])o.push(path(`M${X0-5} ${Yy(v)}h5`,ink),`<text x="${X0-8}" y="${Yy(v)+5}" text-anchor="end" font-size="14" style="fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px">${v<0?'−':''}${it('A')}</text>`);
+ o.push(`<text x="${X0+12}" y="${cy-E*k+14}" font-size="17" style="fill:var(--ink)">${it('y')}(${it('t')})</text>`);
+ o.push(path(seg(0,NP),ink+' stroke-width="1.6" opacity=".22"'),path(seg(0,j)+`L${X(tau)} ${Yy(y)}`,ink+' stroke-width="3" stroke-linejoin="round"'),
+  path(`M${cx+x*k} ${Yy(y)}L${X(tau)} ${Yy(y)}`,'style="stroke:var(--mut)" stroke-dasharray="5 4"'));
+ for(const u of[cx+x*k,X(tau)])o.push(`<circle cx="${u}" cy="${Yy(y)}" r="6" style="fill:var(--ink);stroke:var(--bg);stroke-width:2"/>`);
+ $('g').innerHTML=DEFS+o.join('');$('hits').style.display='none';$('tau').value=tau;
+ $('read').textContent='Chaque cercle est une harmonique : son rayon est l’amplitude, et l’harmonique n fait n tours par période. La hauteur du dernier point donne y(t).';
+}
+function tick(t){if(!run)return;tau=(tau+Math.min(.1,(t-t1)/1000)*+$('spd').value)%TW;t1=t;circles();run=requestAnimationFrame(tick)}
+function go(on){cancelAnimationFrame(run);run=0;if(on){t1=performance.now();run=requestAnimationFrame(tick)}$('run').textContent=on?'Pause':'Lancer'}
+// Son : une onde périodique construite avec les mêmes coefficients que la figure
+let ac=null,osc=null,vol=null;
+function wave2(){
+ if(!osc)return;const re=new Float32Array(M+1),im=new Float32Array(M+1);let q=0;
+ for(let n=1;n<=S.N;n++){const a=amp(n);re[n]=a*Math.sin(S.ph[n-1]);im[n]=a*Math.cos(S.ph[n-1]);q+=Math.abs(a)}
+ osc.setPeriodicWave(ac.createPeriodicWave(re,im,{disableNormalization:true}));osc.frequency.value=+$('hz').value;
+ vol.gain.setTargetAtTime(.45/Math.max(2.5,q),ac.currentTime,.02);
+}
+function sound(on){
+ if(on&&!osc){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=ac||new C();ac.resume();osc=ac.createOscillator();vol=ac.createGain();vol.gain.value=0;osc.connect(vol).connect(ac.destination);wave2();osc.start()}
+ else if(!on&&osc){vol.gain.cancelScheduledValues(ac.currentTime);vol.gain.setTargetAtTime(0,ac.currentTime,.02);osc.stop(ac.currentTime+.15);osc=null}
+ $('snd').textContent=osc?'Couper le son':'Écouter';$('snd').setAttribute('aria-pressed',!!osc);
+}
+function pad(){
+ const man=S.p=='main',LIM=lim(),T=pre[S.p].x,W=$('d').clientWidth,H=$('d').clientHeight,X=t=>34+t*(W-50),Y=y=>H/2-y*(H/2-12)/LIM;
+ let a='',b='';for(let i=0;i<=K;i++){a+=(i?'L':'M')+X(i/K).toFixed(1)+' '+Y(man?S.D.x[Math.min(i,K-1)]:T(i/K)).toFixed(1);b+=(i?'L':'M')+X(i/K).toFixed(1)+' '+Y(sum(i/K)).toFixed(1)}
+ $('d').innerHTML=[1,0,-1].map(v=>path(`M${X(0)} ${Y(v)}H${X(1)}`,`style="stroke:var(--${v?'line':'mut'})"`)+`<text x="26" y="${Y(v)+5}" text-anchor="end" font-size="14" style="fill:var(--ink)">${v?(v<0?'−':'')+it('A'):0}</text>`).join('')
+ +[0,.25,.5,.75,1].map(t=>path(`M${X(t)} ${Y(LIM)}V${Y(-LIM)}`,'style="stroke:var(--line)"')).join('')
+ +`<text x="${X(.5)+5}" y="${H-6}" font-size="14" style="fill:var(--ink)">${it('T')}/2</text><text x="${X(1)-5}" y="${H-6}" text-anchor="end" font-size="14" style="fill:var(--ink)">${it('T')}</text>`
+ +path(b,'style="stroke:var(--ink)" stroke-width="2.4"')+path(a,'style="stroke:var(--acc)" stroke-width="2" stroke-dasharray="6 4"')
+ +(!man||S.D.x.some(v=>v)?'':`<text x="${W/2}" y="${H*.3}" text-anchor="middle" font-size="20" style="fill:var(--mut)">Dessinez ici votre signal</text>`);
+}
+function trace(x){S.D=analyse(x.map(v=>+v.toFixed(3)));S.b=[...S.D.b];S.ph=[...S.D.ph];S.m=S.D.m;S.off=[];up()}
+const ideals=()=>Array.from({length:200},(_,i)=>Math.abs(pre.defi.x(i/200))*1.12);
+function up(){if(!drag)hs=S.b.map(v=>Math.abs(v)+.05),ym=Math.max(1.45,peak()*1.12,...S.b.slice(0,S.N).map(v=>Math.abs(v)*1.12),Math.abs(S.m)*1.12,...(S.p=='defi'?ideals():[]));cache();ui();draw();wave2()}
+const stop=()=>{clearInterval(timer);timer=0};
+function view(v){S.cir=false;go(false);cancelAnimationFrame(anim);if(matchMedia('(prefers-reduced-motion:reduce)').matches){S.v=v;return up()}
+ const a=S.v,t0=performance.now(),f=t=>{const k=Math.min(1,Math.max(0,(t-t0)/800)),e=k*k*(3-2*k);S.v=a+(v-a)*e;$('V').value=S.v;draw();k<1?anim=requestAnimationFrame(f):up()};anim=requestAnimationFrame(f)}
+const setN=n=>{n=Math.max(1,Math.min(M,n));if(n!=S.N){S.N=n;up()}};
+const load=(p,N,ed)=>{stop();save();if(S.p=='defi'&&p!='defi')S.N=11;S.mode='amp';S.p=p;S.b=fresh(p);S.off=[];S.ph=p=='main'?[...S.D.ph]:Array(M).fill(0);S.m=p=='main'?S.D.m:0;if(p=='main')S.ideal=true;if(N)S.N=N;ed&&ed();up()};
+
+$('pre').innerHTML=Object.entries(pre).map(([k,v])=>`<button data-p="${k}">${v.l}</button>`).join('');
+$('pre').onclick=e=>{const p=e.target.dataset.p;if(p=='defi'){newGame();$('pad').scrollIntoView({block:'nearest'})}else if(p)load(p)};
+$('mix').innerHTML=`<div class="h" id="h0" style="--c:var(--ink)"><span></span><label for="b0">moyenne</label><input type="range" id="b0" min="-1.5" max="1.5" step="0.01"><output id="o0" for="b0"></output></div>`+col.map((c,i)=>{const n=i+1;return`<div class="h" id="h${n}" data-n="${n}" style="--c:${c}"><input type="checkbox" id="c${n}" aria-label="Garder l’harmonique ${n}"><label id="l${n}" for="b${n}"><i>n</i> = ${n}</label><input type="range" id="b${n}" min="-1.5" max="1.5" step="0.01"><input type="range" id="p${n}" min="-180" max="180" step="1" aria-label="Phase de l’harmonique ${n}, en degrés" hidden><output id="o${n}" for="b${n}"></output></div>`}).join('');
+$('hits').innerHTML=col.map((c,i)=>`<circle class="hit" data-n="${i+1}"/>`).join('');
+for(let n=1;n<=M;n++){
+ const r=$('b'+n);let live=false;
+ r.oninput=()=>{stop();if(!live){save();live=true}S.b[n-1]=+r.value;S.off=S.off.filter(k=>k!=n);up()};
+ r.onchange=()=>{live=false};
+ const h=$('p'+n);h.oninput=()=>{stop();if(!live){save();live=true}S.ph[n-1]=+h.value*PI/180;up()};h.onchange=()=>{live=false};
+ $('c'+n).onchange=e=>{stop();save();S.off=e.target.checked?S.off.filter(k=>k!=n):[...S.off,n];up()};
+ $('h'+n).onpointerenter=()=>{if(n<=S.N){hov=n;draw()}};$('h'+n).onpointerleave=()=>{hov=0;draw()};
+}
+{let live=false;$('b0').oninput=e=>{stop();if(!live){save();live=true}S.m=+e.target.value;up()};$('b0').onchange=()=>{live=false}}
+{const d=$('d');let last=null;
+ const pt=e=>{const r=d.getBoundingClientRect(),c=(v,a,b)=>Math.max(a,Math.min(b,v));return[c(Math.floor((e.clientX-r.left-34)/(r.width-50)*K),0,K-1),c((r.height/2-(e.clientY-r.top))/((r.height/2-12)/LIM),-LIM,LIM)]};
+ const seg=(x,p,q)=>{const n=Math.abs(q[0]-p[0]),g=Math.sign(q[0]-p[0]);for(let k=0;k<=n;k++)x[p[0]+g*k]=n?p[1]+(q[1]-p[1])*k/n:q[1]};
+ d.onpointerdown=e=>{if(e.button||S.p!='main')return;e.preventDefault();stop();save();d.setPointerCapture(e.pointerId);last=pt(e);const x=[...S.D.x];seg(x,last,last);trace(x)};
+ d.onpointermove=e=>{if(!last)return;const x=[...S.D.x],l=e.getCoalescedEvents?.()||[];for(const v of l.length?l:[e]){const q=pt(v);seg(x,last,q);last=q}trace(x)};
+ d.onpointerup=d.onpointercancel=()=>{last=null}}
+$('clear').onclick=()=>{stop();save();trace(Array(K).fill(0))};
+$('smooth').onclick=()=>{stop();save();const w=10;trace(S.D.x.map((_,i)=>{let a=0;for(let k=-w;k<=w;k++)a+=S.D.x[(i+k+K)%K];return a/(2*w+1)}))};
+$('N').oninput=e=>{stop();setN(+e.target.value)};
+$('mn').onclick=()=>{stop();setN(S.N-1)};$('pl').onclick=()=>{stop();setN(S.N+1)};
+$('play').onclick=()=>{if(timer){stop();return ui()}timer=setInterval(()=>{if(S.N>=M){stop();ui()}else setN(S.N+1)},800);S.N=1;up()};
+$('V').oninput=e=>{cancelAnimationFrame(anim);S.v=+e.target.value;up()};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>view(+b.dataset.v));
+$('cir').onclick=()=>{cancelAnimationFrame(anim);S.cir=true;tc=null;hov=0;up();go(!matchMedia('(prefers-reduced-motion:reduce)').matches)};
+$('cx').onclick=()=>{S.cir=false;go(false);up()};$('run').onclick=()=>go(!run);
+$('tau').oninput=e=>{go(false);tau=Math.min(+e.target.value,TW-1e-6);circles()};
+$('snd').onclick=()=>sound(!osc);$('hz').onchange=wave2;document.addEventListener('visibilitychange',()=>{if(document.hidden)sound(false)});
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;up()});
+const shuffle=()=>{for(let i=0;i<M;i++)S.ph[i]=Math.round(Math.random()*358-179)*PI/180};
+$('rnd').onclick=()=>{stop();save();S.ph=[...S.ph];shuffle();up()};
+$('gnew').onclick=$('lv').onchange=newGame;
+$('ghint').onclick=()=>{const g=S.g;let k=-1,w=.03;g.t.forEach((v,i)=>{const d=Math.abs(v-amp(i+1));if(d>w){w=d;k=i}});if(k<0)return;save();S.g={...g,h:g.h+1};S.N=Math.max(S.N,k+1);S.b[k]=g.t[k];S.off=S.off.filter(n=>n!=k+1);up()};
+$('gsol').onclick=()=>{save();S.g={...S.g,sol:true};S.N=Math.max(S.N,S.g.t.length);S.b=Array.from({length:M},(_,i)=>S.g.t[i]||0);S.off=[];up()};
+$('ideal').onchange=e=>{S.ideal=e.target.checked;draw()};
+$('undo2').onclick=$('undo').onclick=()=>{stop();if(past.length){Object.assign(S,JSON.parse(past.pop()));up()}};
+$('reset').onclick=()=>load(S.p);
+
+const H=$('hits');
+H.onpointerdown=e=>{const n=+e.target.dataset.n;if(!n)return;e.preventDefault();stop();save();e.target.setPointerCapture(e.pointerId);S.b[n-1]=amp(n);S.off=S.off.filter(k=>k!=n);drag={n,y:e.clientY,b:S.b[n-1],k:G.ky};hov=n;tc=null};
+H.onpointermove=e=>{e.stopPropagation();const n=+e.target.dataset.n;tc=null;if(drag){S.b[drag.n-1]=Math.max(-1.5,Math.min(1.5,drag.b-(e.clientY-drag.y)/drag.k));if(S.p=='defi')S.b[drag.n-1]=Math.round(S.b[drag.n-1]*20)/20;if(Math.abs(S.b[drag.n-1])<.02)S.b[drag.n-1]=0;up()}else if(hov!=n){hov=n;draw()}};
+H.onpointerup=H.onpointercancel=()=>{if(drag){drag=null;up()}};
+$('s').onpointermove=$('s').onpointerdown=e=>{if(drag||S.cir||e.target.classList.contains('hit'))return;const r=$('s').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let t=null;
+ if(G.c>.3){t=(x-G.X(0,F0))/(G.s*KT*G.c);if(t<0||t>TE||Math.abs(y-G.Y(t,F0,0))>ym*G.ky)t=null}
+ if(t!==tc||hov){tc=t;hov=0;draw()}};
+$('s').onpointerleave=()=>{if(!drag&&!S.cir){tc=null;hov=0;draw()}};
+
+const demos=[
+ ['Des fronts raides demandent des hautes fréquences','Passez du rang 1 au rang 15. Les fronts se redressent, mais le dépassement près du saut reste d’environ 0,18 A : c’est le phénomène de Gibbs.','Lancer sur le carré',()=>{load('carre',1);S.ideal=true;$('play').click()}],
+ ['Le triangle se contente de peu','Ses amplitudes décroissent en 1/n², contre 1/n pour le carré. Trois sinusoïdes suffisent presque.','Triangle, rang 5',()=>{S.ideal=true;load('tri',5)}],
+ ['Sans le fondamental','On coupe la sinusoïde de fréquence 1/T. La période reste T, mais les paliers du carré disparaissent.','Couper n = 1',()=>load('carre',15,()=>{S.off=[1]})],
+ ['Mêmes amplitudes, autre forme','On change seulement le signe de l’harmonique 3. Les |bₙ| sont identiques et pourtant le signal n’a plus rien d’un carré : la phase compte aussi.','Retourner n = 3',()=>load('carre',11,()=>{S.b[2]*=-1})],
+ ['La phase se voit plus qu’elle ne s’entend','Le même carré avec des phases au hasard : la forme est méconnaissable, le spectre d’amplitude est identique, et le son tenu change à peine.','Mélanger et écouter',()=>{sound(true);load('carre',15,()=>{shuffle();S.mode='ph'})}],
+ ['Le timbre vient des harmoniques','La hauteur du son reste celle du fondamental. Chaque harmonique ajoutée le rend plus brillant.','Écouter la dent de scie se construire',()=>{sound(true);load('scie',1);$('play').click()}]];
+$('try').insertAdjacentHTML('beforeend',demos.map((d,i)=>`<div><h3>${d[0]}</h3><p>${d[1]}</p><button data-d="${i}">${d[2]}</button></div>`).join(''));
+$('try').onclick=e=>{const i=e.target.dataset.d;if(i!=null){demos[i][3]();$('s').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
+
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,past:past.slice(-10)}));
+const start=d=>{if(d?.S?.b?.length==M){S={...S,...d.S};past=d.past||[]}if(S.g)$('lv').value=S.g.lv;up();if(S.cir)go(true);const ro=new ResizeObserver(()=>{draw();if(S.p=='main'||S.p=='defi')pad()});ro.observe($('s'));ro.observe($('d'))};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
