@@ -50,6 +50,7 @@ select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--li
 .try{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 36px;padding-block:32px 48px}
 .try h2{grid-column:1/-1}.try h3{font-size:18px;margin:0}.try button{margin-top:10px}
 @media(max-width:700px){.under{grid-template-columns:minmax(0,1fr)}#mix{grid-template-columns:minmax(0,1fr)}}
+.mention{order:9;margin:0;padding-block:0 20px;max-width:none;font-size:13px;color:var(--mut)}
 </style></head><body>
 <header><h1>Synthèse harmonique</h1>
 <p>Un signal périodique est une somme de sinusoïdes de fréquences <i>n</i>/<i>T</i>. Choisissez combien vous en gardez et avec quelle amplitude.</p></header>
@@ -77,6 +78,7 @@ select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--li
  <div id="mix"></div>
 </section>
 <section class="try" id="try"><h2>À essayer avec les étudiants</h2></section>
+<footer class="mention">Palmino F. · IUT NFC Dpt Mesures Physiques</footer>
 </main>
 <script>
 {

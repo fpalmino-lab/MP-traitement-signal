@@ -44,6 +44,7 @@ svg{display:block;width:100%;user-select:none;-webkit-user-select:none;font-fami
 .try{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 36px;padding-block:32px 48px}
 .try h2{grid-column:1/-1}.try h3{font-size:18px;margin:0}.try button{margin-top:10px}
 @media(max-width:700px){.under{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:1fr 1fr}}
+.mention{order:9;margin:0;padding-block:0 20px;max-width:none;font-size:13px;color:var(--mut)}
 </style></head><body>
 <header><h1>Filtrage d’un signal</h1>
 <p>Un filtre multiplie chaque fréquence par un gain. Déplacez la coupure sur le spectre et regardez ce que devient le signal.</p></header>
@@ -76,6 +77,7 @@ svg{display:block;width:100%;user-select:none;-webkit-user-select:none;font-fami
  <div class="row" style="margin-top:20px"><span>Écouter, fréquences multipliées par 40 :</span><button data-s="0">Avant</button><button data-s="1">Après</button><button id="draw" style="margin-left:auto">Retirer un autre bruit</button></div>
 </section>
 <section class="try" id="try"><h2>À essayer avec les étudiants</h2></section>
+<footer class="mention">Palmino F. · IUT NFC Dpt Mesures Physiques</footer>
 </main>
 <script>
 {
